@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Babá Eletrônica ao Vivo</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+    if (typeof Peer === 'undefined') {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #334155;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 560px) {
+      .role-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .role-btn {
+      background: rgba(15, 23, 42, 0.7);
+      border: 2px solid rgba(56, 189, 248, 0.25);
+      border-radius: 16px;
+      padding: 24px 18px;
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .role-btn:hover {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .role-icon {
+      font-size: 2.5rem;
+    }
+
+    .role-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .role-desc {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Bar inside modes */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+      color: #fff;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary-dark);
+    }
+    .btn-primary:hover {
+      background: var(--primary);
+      color: #0f172a;
+    }
+
+    .btn-secondary {
+      background: #334155;
+    }
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    .btn-sleep {
+      background: #111827;
+      border: 1px solid #4b5563;
+      color: #facc15;
+    }
+    .btn-sleep:hover {
+      background: #000;
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #0f172a;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #052e16;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+    }
+
+    .code-box {
+      background: #0f172a;
+      border: 2px dashed var(--primary);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .code-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .code-value {
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: var(--primary);
+      font-family: monospace;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.85);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--warning);
+    }
+
+    .dot.online {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    .dot.error {
+      background: var(--danger);
+    }
+
+    .video-wrapper {
+      position: relative;
+      width: 100%;
+      background: #000;
+      border-radius: 16px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+      transition: transform 0.25s ease;
+    }
+
+    .video-overlay-msg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 20px;
+      text-align: center;
+      gap: 12px;
+      z-index: 5;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    /* Monitor connect form */
+    .connect-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 0;
+    }
+
+    .code-input {
+      width: 220px;
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      padding: 12px;
+      border-radius: 14px;
+      border: 2px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-family: monospace;
+      outline: none;
+    }
+
+    .code-input:focus {
+      border-color: var(--primary);
+    }
+
+    /* Sound Meter */
+    .meter-container {
+      width: 100%;
+      background: #0f172a;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .meter-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #334155;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+      transition: width 0.08s linear;
+    }
+
+    /* Fullscreen Sleep Overlay for Tablet */
+    #sleepOverlay {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #334155;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    #sleepOverlay p {
+      font-size: 0.9rem;
+      opacity: 0.45;
+      text-align: center;
+      padding: 0 24px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container" id="mainApp">
+    <!-- TELA INICIAL -->
+    <div id="homeScreen">
+      <div class="header">
+        <h1>👶 Babá Eletrônica</h1>
+        <p>Escolha a função deste aparelho</p>
+      </div>
+
+      <div class="role-grid">
+        <button class="role-btn" onclick="startCameraMode()">
+          <span class="role-icon">📷</span>
+          <span class="role-title">Modo Câmera</span>
+          <span class="role-desc">Deixe este aparelho (Tablet) no quarto apontado para o berço.</span>
+        </button>
+
+        <button class="role-btn" onclick="openMonitorSetup()">
+          <span class="role-icon">📱</span>
+          <span class="role-title">Modo Monitor</span>
+          <span class="role-desc">Assista e ouça o quarto pelo seu Celular ou Computador.</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- MODO CÂMERA (TABLET) -->
+    <div id="cameraScreen" class="hidden">
+      <div class="top-bar">
+        <button class="btn btn-secondary" onclick="goHome()">← Voltar</button>
+        <div class="status-pill">
+          <span class="dot" id="camStatusDot"></span>
+          <span id="camStatusText">Iniciando câmera...</span>
+        </div>
+        <button class="btn btn-sleep" onclick="enableSleepMode()">🌙 Modo Sono (Escurecer)</button>
+      </div>
+
+      <div class="code-box">
+        <div class="code-label">Código para conectar no PC / Celular</div>
+        <div class="code-value" id="roomCodeDisplay">----</div>
+      </div>
+
+      <div class="video-wrapper">
+        <video id="localVideo" autoplay playsinline muted></video>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn btn-primary" onclick="switchCamera()">🔄 Trocar Câmera (Frontal / Traseira)</button>
+        <button class="btn btn-sleep" onclick="enableSleepMode()">🌙 Escurecer Tela Agora</button>
+      </div>
+    </div>
+
+    <!-- MODO MONITOR (PC / CELULAR) -->
+    <div id="monitorScreen" class="hidden">
+      <div class="top-bar">
+        <button class="btn btn-secondary" onclick="goHome()">← Voltar</button>
+        <div class="status-pill">
+          <span class="dot" id="monStatusDot"></span>
+          <span id="monStatusText">Aguardando código</span>
+        </div>
+        <span id="videoInfoBadge" style="font-size: 0.8rem; color: var(--muted);"></span>
+      </div>
+
+      <!-- Formulário de conexão -->
+      <div id="connectForm" class="connect-box">
+        <p style="color: var(--muted); text-align: center;">Digite os <strong>4 números</strong> que aparecem na tela do Tablet:</p>
+        <input type="tel" maxlength="4" id="codeInput" class="code-input" placeholder="0000" />
+        <button class="btn btn-primary" style="width: 220px; padding: 14px;" onclick="connectToCamera()">Conectar Agora</button>
+      </div>
+
+      <!-- Player ao vivo -->
+      <div id="monitorPlayer" class="hidden">
+        <div class="video-wrapper" id="videoContainer">
+          <video id="remoteVideo" autoplay playsinline muted></video>
+          <div class="video-overlay-msg" id="videoOverlay">
+            <div style="font-size: 2rem;">⏳</div>
+            <div id="overlayText">Conectando vídeo e áudio do tablet...</div>
+            <button class="btn btn-primary hidden" id="manualPlayBtn" onclick="forcePlayVideo()">▶️ Tocar Vídeo</button>
+          </div>
+        </div>
+
+        <div class="meter-container">
+          <div class="meter-header">
+            <span>🔊 Nível de Som no Quarto</span>
+            <span id="soundStatusLabel">Silêncio</span>
+          </div>
+          <div class="meter-bar-bg">
+            <div class="meter-bar-fill" id="soundMeterFill"></div>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <button class="btn btn-warning" id="audioToggleBtn" onclick="toggleAudio()">🔊 Ativar Som</button>
+          <button class="btn btn-secondary" id="zoomBtn" onclick="cycleZoom()">🔍 Zoom: 1x</button>
+          <button class="btn btn-secondary" onclick="toggleFullscreen()">⛶ Tela Cheia</button>
+          <button class="btn btn-primary" onclick="reconnectMonitor()">🔄 Reconectar Vídeo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELA PRETA DO MODO SONO -->
+  <div id="sleepOverlay" class="hidden" ondblclick="disableSleepMode()">
+    <p>🌙 Modo Sono Ativo — Câmera transmitindo.<br><br>Dê <strong>dois toques rápidos</strong> na tela para acender.</p>
+  </div>
+
+  <script>
+    const ICE_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' }
+      ]
+    };
+
+    let peer = null;
+    let localStream = null;
+    let remoteStream = null;
+    let activeDataConn = null;
+    let activeMediaCall = null;
+    let currentFacingMode = 'environment';
+    let roomCode = '';
+    let zoomLevel = 1;
+    let wakeLock = null;
+    let audioCtx = null;
+    let meterAnimId = null;
+    let lastTapTime = 0;
+
+    // Suporte a duplo toque em dispositivos móveis para sair do Modo Sono
+    document.getElementById('sleepOverlay').addEventListener('touchend', function(e) {
+      const now = Date.now();
+      if (now - lastTapTime < 350) {
+        disableSleepMode();
+      }
+      lastTapTime = now;
+    });
+
+    function showScreen(screenId) {
+      ['homeScreen', 'cameraScreen', 'monitorScreen'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    function goHome() {
+      cleanupConnections();
+      showScreen('homeScreen');
+    }
+
+    function cleanupConnections() {
+      if (meterAnimId) cancelAnimationFrame(meterAnimId);
+      if (audioCtx) {
+        audioCtx.close().catch(() => {});
+        audioCtx = null;
+      }
+      if (activeMediaCall) {
+        activeMediaCall.close();
+        activeMediaCall = null;
+      }
+      if (activeDataConn) {
+        activeDataConn.close();
+        activeDataConn = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+      if (peer) {
+        peer.destroy();
+        peer = null;
+      }
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (err) {
+        console.log('WakeLock não suportado:', err);
+      }
+    }
+
+    // ================= MODO CÂMERA (TABLET) =================
+    async function startCameraMode() {
+      cleanupConnections();
+      showScreen('cameraScreen');
+      requestWakeLock();
+
+      roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      document.getElementById('roomCodeDisplay').textContent = roomCode;
+      setCamStatus('warning', 'Acessando câmera e microfone...');
+
+      const ok = await initLocalCamera(currentFacingMode);
+      if (!ok) return;
+
+      const peerId = 'baba-cam-' + roomCode;
+      peer = new Peer(peerId, { config: ICE_CONFIG, debug: 1 });
+
+      peer.on('open', () => {
+        setCamStatus('online', 'Pronto! Aguardando monitor conectar...');
+      });
+
+      // Quando o PC/Celular conectar via dados, o TABLET inicia a chamada de vídeo enviando o stream real
+      peer.on('connection', (conn) => {
+        activeDataConn = conn;
+        setCamStatus('online', 'Monitor conectado! Transmitindo ao vivo...');
+
+        conn.on('data', (data) => {
+          if (data && data.type === 'REQUEST_STREAM' && data.monitorPeerId) {
+            sendStreamToMonitor(data.monitorPeerId);
+          }
+        });
+
+        conn.on('close', () => {
+          setCamStatus('online', 'Monitor desconectado. Aguardando...');
+        });
+      });
+
+      peer.on('error', (err) => {
+        console.error('Peer error (Camera):', err);
+        if (err.type === 'unavailable-id') {
+          startCameraMode();
+        } else {
+          setCamStatus('error', 'Erro de rede: ' + err.type);
+        }
+      });
+    }
+
+    async function initLocalCamera(facing) {
+      try {
+        if (localStream) {
+          localStream.getTracks().forEach(t => t.stop());
+        }
+        try {
+          localStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: { echoCancellation: true, noiseSuppression: true }
+          });
+        } catch (e) {
+          localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        }
+
+        const localVideo = document.getElementById('localVideo');
+        localVideo.srcObject = localStream;
+        localVideo.muted = true;
+        await localVideo.play().catch(() => {});
+        return true;
+      } catch (err) {
+        setCamStatus('error', 'Permissão de câmera negada ou indisponível.');
+        alert('Não foi possível acessar a câmera/microfone. Verifique se você permitiu o acesso no navegador e se o site está em HTTPS.');
+        return false;
+      }
+    }
+
+    function sendStreamToMonitor(monitorPeerId) {
+      if (!peer || !localStream) return;
+      if (activeMediaCall) {
+        activeMediaCall.close();
+      }
+      activeMediaCall = peer.call(monitorPeerId, localStream);
+      setCamStatus('online', 'Transmitindo vídeo e áudio ao vivo 🔴');
+    }
+
+    async function switchCamera() {
+      currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+      const ok = await initLocalCamera(currentFacingMode);
+      if (ok && activeMediaCall && activeMediaCall.peerConnection) {
+        const newVideoTrack = localStream.getVideoTracks()[0];
+        const sender = activeMediaCall.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+        if (sender && newVideoTrack) {
+          await sender.replaceTrack(newVideoTrack);
+        }
+      }
+    }
+
+    function setCamStatus(state, text) {
+      const dot = document.getElementById('camStatusDot');
+      dot.className = 'dot ' + (state === 'online' ? 'online' : state === 'error' ? 'error' : '');
+      document.getElementById('camStatusText').textContent = text;
+    }
+
+    function enableSleepMode() {
+      document.getElementById('sleepOverlay').classList.remove('hidden');
+      requestWakeLock();
+    }
+
+    function disableSleepMode() {
+      document.getElementById('sleepOverlay').classList.add('hidden');
+    }
+
+    // ================= MODO MONITOR (PC / CELULAR) =================
+    function openMonitorSetup() {
+      cleanupConnections();
+      showScreen('monitorScreen');
+      document.getElementById('connectForm').classList.remove('hidden');
+      document.getElementById('monitorPlayer').classList.add('hidden');
+      setMonStatus('warning', 'Digite o código do tablet');
+
+      const savedCode = localStorage.getItem('baba_last_code');
+      if (savedCode) {
+        document.getElementById('codeInput').value = savedCode;
+      }
+    }
+
+    function connectToCamera() {
+      const code = document.getElementById('codeInput').value.trim();
+      if (code.length !== 4) {
+        alert('Digite os 4 números exibidos na tela do tablet.');
+        return;
+      }
+
+      roomCode = code;
+      localStorage.setItem('baba_last_code', code);
+
+      document.getElementById('connectForm').classList.add('hidden');
+      document.getElementById('monitorPlayer').classList.remove('hidden');
+      document.getElementById('videoOverlay').classList.remove('hidden');
+      document.getElementById('overlayText').textContent = 'Procurando tablet (' + code + ')...';
+      setMonStatus('warning', 'Conectando...');
+
+      if (peer) peer.destroy();
+      peer = new Peer({ config: ICE_CONFIG, debug: 1 });
+
+      // Escuta a chamada de vídeo iniciada pelo Tablet
+      peer.on('call', (call) => {
+        activeMediaCall = call;
+        call.answer(); // Responde apenas como receptor (garante negociação perfeita de vídeo!)
+
+        call.on('stream', (stream) => {
+          remoteStream = stream;
+          attachRemoteStream(stream);
+        });
+
+        call.on('close', () => {
+          setMonStatus('error', 'Transmissão encerrada pelo tablet');
+          document.getElementById('videoOverlay').classList.remove('hidden');
+          document.getElementById('overlayText').textContent = 'Conexão encerrada. Clique em Reconectar Vídeo.';
+        });
+      });
+
+      peer.on('open', (myId) => {
+        const targetId = 'baba-cam-' + code;
+        const conn = peer.connect(targetId, { reliable: true });
+        activeDataConn = conn;
+
+        conn.on('open', () => {
+          document.getElementById('overlayText').textContent = 'Tablet encontrado! Recebendo vídeo...';
+          conn.send({ type: 'REQUEST_STREAM', monitorPeerId: myId });
+        });
+
+        conn.on('error', (err) => {
+          console.error('DataConn error:', err);
+          setMonStatus('error', 'Falha ao falar com o tablet');
+        });
+      });
+
+      peer.on('error', (err) => {
+        console.error('Peer error (Monitor):', err);
+        if (err.type === 'peer-unavailable') {
+          setMonStatus('error', 'Tablet não encontrado');
+          document.getElementById('overlayText').textContent = 'Código ' + code + ' não encontrado. Verifique se o Modo Câmera está aberto no tablet.';
+        } else {
+          setMonStatus('error', 'Erro: ' + err.type);
+        }
+      });
+    }
+
+    async function attachRemoteStream(stream) {
+      const videoEl = document.getElementById('remoteVideo');
+      videoEl.srcObject = stream;
+      videoEl.muted = true; // Necessário inicialmente para o navegador liberar autoplay do vídeo sem bloquear
+      videoEl.playsInline = true;
+
+      videoEl.onloadedmetadata = () => {
+        const w = videoEl.videoWidth;
+        const h = videoEl.videoHeight;
+        if (w > 0 && h > 0) {
+          document.getElementById('videoInfoBadge').textContent = `Vídeo ${w}x${h}`;
+          document.getElementById('videoOverlay').classList.add('hidden');
+          setMonStatus('online', 'Ao Vivo');
+        }
+      };
+
+      try {
+        await videoEl.play();
+        document.getElementById('videoOverlay').classList.add('hidden');
+        setMonStatus('online', 'Ao Vivo');
+      } catch (err) {
+        console.warn('Autoplay bloqueado, exibindo botão manual:', err);
+        document.getElementById('overlayText').textContent = 'Vídeo pronto! Clique abaixo para iniciar a imagem:';
+        document.getElementById('manualPlayBtn').classList.remove('hidden');
+      }
+
+      startAudioMeter(stream);
+    }
+
+    async function forcePlayVideo() {
+      const videoEl = document.getElementById('remoteVideo');
+      try {
+        await videoEl.play();
+        document.getElementById('videoOverlay').classList.add('hidden');
+        document.getElementById('manualPlayBtn').classList.add('hidden');
+        setMonStatus('online', 'Ao Vivo');
+      } catch (e) {
+        alert('Clique novamente na tela para liberar o vídeo.');
+      }
+    }
+
+    function reconnectMonitor() {
+      if (activeDataConn && activeDataConn.open && peer) {
+        document.getElementById('videoOverlay').classList.remove('hidden');
+        document.getElementById('overlayText').textContent = 'Solicitando imagem novamente...';
+        activeDataConn.send({ type: 'REQUEST_STREAM', monitorPeerId: peer.id });
+      } else {
+        connectToCamera();
+      }
+    }
+
+    function toggleAudio() {
+      const videoEl = document.getElementById('remoteVideo');
+      const btn = document.getElementById('audioToggleBtn');
+      if (videoEl.muted) {
+        videoEl.muted = false;
+        videoEl.volume = 1.0;
+        btn.textContent = '🔇 Mutar Som';
+        btn.className = 'btn btn-success';
+      } else {
+        videoEl.muted = true;
+        btn.textContent = '🔊 Ativar Som';
+        btn.className = 'btn btn-warning';
+      }
+    }
+
+    function cycleZoom() {
+      const videoEl = document.getElementById('remoteVideo');
+      const btn = document.getElementById('zoomBtn');
+      zoomLevel = zoomLevel === 1 ? 1.5 : zoomLevel === 1.5 ? 2 : 1;
+      videoEl.style.transform = `scale(${zoomLevel})`;
+      btn.textContent = `🔍 Zoom: ${zoomLevel}x`;
+    }
+
+    function toggleFullscreen() {
+      const container = document.getElementById('videoContainer');
+      if (!document.fullscreenElement) {
+        container.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function setMonStatus(state, text) {
+      const dot = document.getElementById('monStatusDot');
+      dot.className = 'dot ' + (state === 'online' ? 'online' : state === 'error' ? 'error' : '');
+      document.getElementById('monStatusText').textContent = text;
+    }
+
+    function startAudioMeter(stream) {
+      try {
+        if (!stream.getAudioTracks().length) return;
+        if (audioCtx) audioCtx.close().catch(() => {});
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+        const fill = document.getElementById('soundMeterFill');
+        const label = document.getElementById('soundStatusLabel');
+
+        function updateMeter() {
+          analyser.getByteFrequencyData(dataArray);
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+          const avg = sum / dataArray.length;
+          const pct = Math.min(100, Math.round((avg / 90) * 100));
+          fill.style.width = pct + '%';
+
+          if (pct > 45) {
+            label.textContent = 'Choro / Som Alto!';
+            label.style.color = '#ef4444';
+          } else if (pct > 15) {
+            label.textContent = 'Movimento / Ruído';
+            label.style.color = '#facc15';
+          } else {
+            label.textContent = 'Silêncio';
+            label.style.color = '#94a3b8';
+          }
+          meterAnimId = requestAnimationFrame(updateMeter);
+        }
+        updateMeter();
+      } catch (e) {
+        console.log('Medidor de áudio indisponível:', e);
+      }
+    }
+  </script>
+</body>
+</html>
